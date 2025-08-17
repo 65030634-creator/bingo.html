@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTH Bingo Mobile Fun</title>
+<style>
+  body { font-family: Arial; text-align: center; background: #e0f7fa; padding: 10px; }
+  h1 { color: #00796b; font-size: 24px; }
+  table { margin: 10px auto; border-collapse: collapse; width: 100%; max-width: 500px; }
+  td {
+    width: 18%; height: 60px;
+    border: 2px solid #004d40;
+    padding: 5px;
+    cursor: pointer;
+    vertical-align: middle;
+    background: #b2dfdb;
+    transition: all 0.3s ease;
+    text-align: center;
+    font-size: 12px;
+    border-radius: 5px;
+  }
+  td.selected { background-color: #004d40; color: #fff; font-weight: bold; transform: scale(1.1); }
+  td.free { background-color: #ff9800; color: #fff; font-weight: bold; cursor: default; transform: scale(1.1); }
+  td:hover { transform: scale(1.05); }
+  #message { margin-top: 15px; font-size: 18px; font-weight: bold; color: #d32f2f; }
+  button { margin-top: 10px; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>CTH Bingo Mobile Fun</h1>
+<p>คลิกบนช่องเพื่อทำเครื่องหมาย! Free Space อยู่ตรงกลาง</p>
+
+<table id="bingoTable"></table>
+<div id="message"></div>
+<button onclick="createBingoTable()">เริ่มใหม่ 🎲</button>
+<button onclick="resetWinners()">รีเซ็ตผู้ชนะ 🔄</button>
+
+<!-- เพิ่มเสียง Bingo -->
+<audio id="bingoSound" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+
+<script>
+const words = [
+"แนะนำเพื่อน","ผู้สมัครที่อ้างอิงทั้งหมดได้รับการว่าจ้างภายในวันที่ 25 ธันวาคม 2568",
+"รางวัลสูงสุด 81,600 บาท","อัพโหลดประวัติย่อ/CV ของคุณ","รางวัลวงดนตรี 12-14 40,800 บาท",
+"พนักงาน CTH ปัจจุบันและอดีต","ส่งแบบฟอร์ม Google","ตำแหน่งงานที่มีสิทธิ์ 24 ตำแหน่ง",
+"เปิดให้บุคคลทั่วไปเข้าชม","เฉพาะพนักงาน CTH ปัจจุบันเท่านั้น","อัพโหลดประวัติย่อ/CV ของคุณ",
+"เซเลสติกา™","ผู้สมัครที่ได้รับการแนะนำทั้งหมดได้รับการว่าจ้างภายในวันที่ 20 ธันวาคม 2568",
+"เริ่มโปรแกรมแล้ว","โครงการพนักงานเซเลสติกา","มีค่าธรรมเนียมการสมัคร","สแกน QR CODE",
+"รางวัลวงดนตรี 8-11 27,200 บาท","รางวัลสูงสุด 86,000 บาท","18 สิงหาคม - 30 กันยายน 2568",
+"รางวัลวงดนตรี 12-14 48,000 บาท","ตำแหน่งงานที่มีสิทธิ์ 40 อัตรา","ส่งพนักงานส่วนกลาง",
+"โครงการพิเศษเพื่อการอ้างอิง CTH"
+];
+
+const maxWinners = 5;
+let bingoCount = Number(localStorage.getItem("bingoCount") || 0);
+
+function shuffleArray(array) { return array.sort(() => Math.random() - 0.5); }
+
+function createBingoTable() {
+  const table = document.getElementById("bingoTable");
+  table.innerHTML = "";
+  const shuffled = shuffleArray([...words]);
+  let index = 0;
+  document.getElementById("message").textContent = "";
+
+  for (let i = 0; i < 5; i++) {
+    const row = table.insertRow();
+    for (let j = 0; j < 5; j++) {
+      const cell = row.insertCell();
+      if(i===2 && j===2){
+        cell.textContent = "FREE";
+        cell.classList.add("free", "selected");
+      } else {
+        cell.textContent = shuffled[index++];
+        cell.addEventListener("click", () => selectCell(cell));
+      }
+    }
+  }
+}
+
+function selectCell(cell){
+  if(cell.classList.contains("selected")) return;
+  cell.classList.add("selected");
+  cell.style.transition = "all 0.3s ease";
+  checkBingo();
+}
+
+function checkBingo(){
+  const table = document.getElementById("bingoTable");
+  const size = 5;
+  let won = false;
+
+  // ตรวจแถว
+  for(let i=0;i<size;i++){
+    if([...table.rows[i].cells].every(c=>c.classList.contains("selected"))) won=true;
+    if([...Array(size)].every((_,j)=>table.rows[j].cells[i].classList.contains("selected"))) won=true;
+  }
+  // ตรวจทแยง
+  if([...Array(size)].every((_,i)=>table.rows[i].cells[i].classList.contains("selected"))) won=true;
+  if([...Array(size)].every((_,i)=>table.rows[i].cells[size-1-i].classList.contains("selected"))) won=true;
+
+  if(won){
+    if(bingoCount < maxWinners){
+      bingoCount++;
+      localStorage.setItem("bingoCount", bingoCount);
+      document.getElementById("message").textContent = "BINGO! 🎉 คุณคือผู้ชนะคนที่ " + bingoCount;
+      // เล่นเสียง Bingo
+      document.getElementById("bingoSound").play();
+      // animation ขยายข้อความ
+      document.getElementById("message").style.transform = "scale(1.3)";
+      setTimeout(()=>{document.getElementById("message").style.transform="scale(1)";}, 500);
+    } else {
+      document.getElementById("message").textContent = "";
+    }
+  }
+}
+
+function resetWinners(){
+  bingoCount = 0;
+  localStorage.setItem("bingoCount", bingoCount);
+  document.getElementById("message").textContent = "";
+}
+
+// โหลดตารางเมื่อเปิดหน้า
+createBingoTable();
+</script>
+
+</body>
+</html>
